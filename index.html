@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autodesk 설치 파일 다운로드</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --border2: #383838;
+    --text: #e8e8e8;
+    --text-muted: #888;
+    --text-dim: #555;
+    --accent: #e8c547;
+    --accent-dim: rgba(232,197,71,0.12);
+    --accent-dim2: rgba(232,197,71,0.06);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.1);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.1);
+    --orange: #fb923c;
+    --orange-dim: rgba(251,146,60,0.1);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.08);
+    --radius: 4px;
+    --radius-lg: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans KR', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+
+  /* LOCK */
+  #lockScreen {
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem;
+    background: repeating-linear-gradient(0deg,transparent,transparent 39px,#1a1a1a 39px,#1a1a1a 40px),
+                repeating-linear-gradient(90deg,transparent,transparent 39px,#1a1a1a 39px,#1a1a1a 40px);
+    background-size: 40px 40px;
+  }
+  .lock-logo { width:48px; height:48px; border:1px solid var(--accent); border-radius:var(--radius); display:flex; align-items:center; justify-content:center; margin-bottom:2rem; background:var(--accent-dim); }
+  .lock-logo svg { width:22px; height:22px; color:var(--accent); }
+  .lock-title { font-size:22px; font-weight:600; letter-spacing:-0.02em; color:var(--text); margin-bottom:6px; text-align:center; }
+  .lock-sub { font-size:13px; color:var(--text-muted); margin-bottom:2rem; text-align:center; }
+  .lock-box { width:100%; max-width:340px; background:var(--surface); border:1px solid var(--border2); border-radius:var(--radius-lg); padding:1.5rem; display:flex; flex-direction:column; gap:12px; }
+  .lock-label { font-size:11px; font-weight:500; letter-spacing:0.08em; color:var(--text-dim); text-transform:uppercase; }
+  .lock-input { width:100%; height:40px; background:var(--bg); border:1px solid var(--border2); border-radius:var(--radius); padding:0 12px; font-size:14px; font-family:'IBM Plex Mono',monospace; color:var(--text); outline:none; letter-spacing:0.1em; transition:border-color 0.15s; }
+  .lock-input:focus { border-color:var(--accent); }
+  .lock-btn { width:100%; height:40px; background:var(--accent); border:none; border-radius:var(--radius); font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; font-weight:600; color:#0d0d0d; cursor:pointer; letter-spacing:0.02em; transition:opacity 0.15s; }
+  .lock-btn:hover { opacity:0.88; }
+  .lock-err { font-size:12px; color:var(--red); display:none; padding:8px 10px; background:var(--red-dim); border:1px solid rgba(248,113,113,0.2); border-radius:var(--radius); }
+
+  /* PORTAL */
+  #mainPortal { display:none; min-height:100vh; }
+
+  /* NOTICE BANNER */
+  .notice-banner { display:flex; align-items:center; gap:10px; padding:9px 2rem; font-size:12px; }
+  .notice-banner.info { background:rgba(96,165,250,0.07); color:var(--blue); border-bottom:1px solid rgba(96,165,250,0.2); }
+  .notice-banner.warn { background:rgba(251,146,60,0.07); color:var(--orange); border-bottom:1px solid rgba(251,146,60,0.2); }
+  .notice-banner svg { width:13px; height:13px; flex-shrink:0; }
+  .notice-close { margin-left:auto; cursor:pointer; opacity:0.6; background:none; border:none; color:inherit; font-size:18px; line-height:1; padding:0 2px; }
+  .notice-close:hover { opacity:1; }
+
+  /* TOPBAR */
+  .topbar { height:52px; border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 2rem; gap:12px; position:sticky; top:0; background:rgba(13,13,13,0.95); backdrop-filter:blur(8px); z-index:10; }
+  .topbar-logo { width:28px; height:28px; border:1px solid var(--accent); border-radius:var(--radius); background:var(--accent-dim); display:flex; align-items:center; justify-content:center; }
+  .topbar-logo svg { width:14px; height:14px; color:var(--accent); }
+  .topbar-title { font-size:14px; font-weight:600; color:var(--text); letter-spacing:-0.01em; }
+  .topbar-sep { flex:1; }
+  .topbar-tag { font-size:11px; font-family:'IBM Plex Mono',monospace; color:var(--text-dim); letter-spacing:0.05em; }
+
+  /* LAYOUT */
+  .layout { display:grid; grid-template-columns:220px 1fr; min-height:calc(100vh - 52px); }
+
+  /* SIDEBAR */
+  .sidebar { border-right:1px solid var(--border); padding:1.5rem 0; position:sticky; top:52px; height:calc(100vh - 52px); overflow-y:auto; }
+  .sb-section { padding:0 1rem; margin-bottom:1.25rem; }
+  .sb-label { font-size:10px; font-weight:500; letter-spacing:0.1em; color:var(--text-dim); text-transform:uppercase; padding:0 0.75rem; margin-bottom:6px; }
+  .sb-item { display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:var(--radius); cursor:pointer; color:var(--text-muted); font-size:13px; font-weight:400; transition:all 0.12s; border:1px solid transparent; margin-bottom:2px; }
+  .sb-item:hover { background:var(--surface); color:var(--text); }
+  .sb-item.active { background:var(--accent-dim); color:var(--accent); border-color:rgba(232,197,71,0.2); font-weight:500; }
+  .sb-item.special:hover { background:var(--blue-dim); color:var(--blue); }
+  .sb-item.special.active { background:var(--blue-dim); color:var(--blue); border-color:rgba(96,165,250,0.2); }
+  .sb-item .dot { width:6px; height:6px; border-radius:50%; background:currentColor; flex-shrink:0; opacity:0.6; }
+  .sb-item.active .dot { opacity:1; }
+  .sb-divider { height:1px; background:var(--border); margin:0.5rem 1rem 1rem; }
+
+  /* CONTENT */
+  .content { padding:2rem 2.5rem; }
+  .content-header { margin-bottom:1.75rem; padding-bottom:1.25rem; border-bottom:1px solid var(--border); }
+  .content-title { font-size:20px; font-weight:600; letter-spacing:-0.02em; color:var(--text); margin-bottom:4px; }
+  .content-desc { font-size:13px; color:var(--text-muted); }
+  .content-meta { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
+  .meta-chip { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-family:'IBM Plex Mono',monospace; color:var(--text-dim); letter-spacing:0.04em; }
+  .meta-chip::before { content:''; width:5px; height:5px; border-radius:50%; background:var(--text-dim); display:inline-block; }
+
+  /* VERSION GRID */
+  .version-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
+  .ver-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:1rem; transition:border-color 0.15s,background 0.15s; }
+  .ver-card:hover { border-color:var(--border2); background:var(--surface2); }
+  .ver-card.latest { border-color:rgba(232,197,71,0.25); background:var(--accent-dim2); }
+  .ver-card.latest:hover { border-color:rgba(232,197,71,0.4); background:var(--accent-dim); }
+  .ver-year { font-size:22px; font-weight:600; font-family:'IBM Plex Mono',monospace; letter-spacing:-0.02em; color:var(--text); margin-bottom:4px; line-height:1.2; }
+  .ver-card.latest .ver-year { color:var(--accent); }
+  .ver-badge { display:inline-block; font-size:10px; font-weight:500; letter-spacing:0.06em; text-transform:uppercase; padding:2px 7px; border-radius:99px; margin-bottom:10px; }
+  .badge-latest { background:rgba(232,197,71,0.15); color:var(--accent); border:1px solid rgba(232,197,71,0.3); }
+  .badge-stable { background:var(--green-dim); color:var(--green); border:1px solid rgba(74,222,128,0.2); }
+  .badge-legacy { background:var(--surface2); color:var(--text-dim); border:1px solid var(--border); }
+  .ver-filename { font-size:10px; font-family:'IBM Plex Mono',monospace; color:var(--text-dim); margin-bottom:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sysreq-toggle { font-size:10px; color:var(--text-dim); cursor:pointer; background:none; border:none; padding:0 0 6px; font-family:'IBM Plex Sans KR',sans-serif; display:flex; align-items:center; gap:4px; }
+  .sysreq-toggle:hover { color:var(--text-muted); }
+  .sysreq-body { display:none; font-size:10px; color:var(--text-dim); line-height:1.7; margin-bottom:8px; padding:7px 8px; background:var(--bg); border-radius:var(--radius); border:1px solid var(--border); }
+  .sysreq-body.open { display:block; }
+  .btn-dl { width:100%; height:32px; background:transparent; border:1px solid var(--border2); border-radius:var(--radius); color:var(--text-muted); font-family:'IBM Plex Sans KR',sans-serif; font-size:12px; font-weight:500; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:all 0.12s; letter-spacing:0.02em; }
+  .btn-dl:hover { background:var(--surface2); border-color:var(--text-dim); color:var(--text); }
+  .ver-card.latest .btn-dl { border-color:rgba(232,197,71,0.3); color:var(--accent); }
+  .ver-card.latest .btn-dl:hover { background:rgba(232,197,71,0.1); border-color:var(--accent); }
+  .btn-dl svg { width:12px; height:12px; flex-shrink:0; }
+
+  /* VAULT GUIDE */
+  .vault-alert { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:500; color:var(--accent); margin-bottom:10px; }
+  .vault-alert svg { width:14px; height:14px; }
+  .vault-steps { display:flex; flex-direction:column; gap:8px; margin-bottom:1.5rem; }
+  .vault-step { display:flex; gap:12px; padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); }
+  .vault-num { width:24px; height:24px; border-radius:50%; background:var(--accent-dim); border:1px solid rgba(232,197,71,0.3); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; color:var(--accent); flex-shrink:0; font-family:'IBM Plex Mono',monospace; }
+  .vault-step-title { font-size:13px; font-weight:500; color:var(--text); margin-bottom:3px; }
+  .vault-step-desc { font-size:12px; color:var(--text-muted); line-height:1.5; }
+
+  /* DOCS PAGE */
+  .section-label { font-size:11px; font-weight:500; letter-spacing:0.08em; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px; }
+  .docs-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; margin-bottom:1.5rem; }
+  .doc-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:1.1rem 1.2rem; display:flex; flex-direction:column; gap:8px; transition:border-color 0.15s; cursor:pointer; }
+  .doc-card:hover { border-color:var(--border2); background:var(--surface2); }
+  .doc-top { display:flex; align-items:flex-start; gap:10px; }
+  .doc-icon { width:32px; height:32px; border-radius:var(--radius); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .doc-icon svg { width:15px; height:15px; }
+  .doc-icon.blue { background:var(--blue-dim); color:var(--blue); }
+  .doc-icon.green { background:var(--green-dim); color:var(--green); }
+  .doc-icon.accent { background:var(--accent-dim); color:var(--accent); }
+  .doc-icon.orange { background:var(--orange-dim); color:var(--orange); }
+  .doc-title { font-size:13px; font-weight:500; color:var(--text); line-height:1.4; }
+  .doc-desc { font-size:12px; color:var(--text-muted); line-height:1.5; }
+  .doc-tag { display:inline-block; font-size:10px; padding:2px 7px; border-radius:99px; background:var(--surface2); color:var(--text-dim); border:1px solid var(--border); align-self:flex-start; letter-spacing:0.04em; }
+
+  /* SUPPORT PAGE */
+  .support-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-bottom:1.5rem; }
+  .support-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:1.25rem; display:flex; flex-direction:column; gap:10px; }
+  .support-head { display:flex; align-items:center; gap:10px; }
+  .support-icon { width:36px; height:36px; border-radius:var(--radius); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .support-icon svg { width:16px; height:16px; }
+  .support-icon.green { background:var(--green-dim); color:var(--green); border:1px solid rgba(74,222,128,0.2); }
+  .support-icon.blue { background:var(--blue-dim); color:var(--blue); border:1px solid rgba(96,165,250,0.2); }
+  .support-icon.accent { background:var(--accent-dim); color:var(--accent); border:1px solid rgba(232,197,71,0.2); }
+  .support-name { font-size:14px; font-weight:500; color:var(--text); }
+  .support-sub { font-size:12px; color:var(--text-muted); }
+  .support-detail { font-size:12px; color:var(--text-muted); line-height:1.7; padding:10px; background:var(--bg); border-radius:var(--radius); border:1px solid var(--border); }
+  .support-detail strong { color:var(--text); font-weight:500; }
+  .btn-action { height:34px; border-radius:var(--radius); font-family:'IBM Plex Sans KR',sans-serif; font-size:12px; font-weight:500; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:all 0.12s; text-decoration:none; }
+  .btn-action svg { width:12px; height:12px; flex-shrink:0; }
+  .btn-action.outline { background:transparent; border:1px solid var(--border2); color:var(--text-muted); }
+  .btn-action.outline:hover { background:var(--surface2); color:var(--text); }
+  .btn-action.green { background:rgba(74,222,128,0.1); border:1px solid rgba(74,222,128,0.25); color:var(--green); }
+  .btn-action.green:hover { background:rgba(74,222,128,0.18); }
+  .btn-action.blue { background:var(--blue-dim); border:1px solid rgba(96,165,250,0.25); color:var(--blue); }
+  .btn-action.blue:hover { background:rgba(96,165,250,0.18); }
+  .faq-item { padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); margin-bottom:8px; }
+  .faq-q { font-size:13px; font-weight:500; color:var(--text); margin-bottom:4px; }
+  .faq-a { font-size:12px; color:var(--text-muted); line-height:1.6; }
+
+  /* CHECKLIST MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:100; display:flex; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(4px); }
+  .modal-overlay.hidden { display:none; }
+  .modal { background:var(--surface); border:1px solid var(--border2); border-radius:var(--radius-lg); width:100%; max-width:440px; padding:1.5rem; }
+  .modal-title { font-size:16px; font-weight:600; color:var(--text); margin-bottom:4px; }
+  .modal-sub { font-size:12px; color:var(--text-muted); margin-bottom:1rem; }
+  .modal-progress { font-size:11px; color:var(--text-dim); margin-bottom:10px; font-family:'IBM Plex Mono',monospace; }
+  .checklist { display:flex; flex-direction:column; gap:8px; margin-bottom:1.25rem; }
+  .check-item { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); cursor:pointer; transition:border-color 0.12s; }
+  .check-item:hover { border-color:var(--border2); }
+  .check-item.checked { border-color:rgba(74,222,128,0.3); background:rgba(74,222,128,0.04); }
+  .check-box { width:16px; height:16px; border:1px solid var(--border2); border-radius:3px; flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center; transition:all 0.12s; }
+  .check-item.checked .check-box { background:var(--green); border-color:var(--green); }
+  .check-box svg { width:10px; height:10px; color:#0d0d0d; display:none; }
+  .check-item.checked .check-box svg { display:block; }
+  .check-text { font-size:13px; color:var(--text-muted); line-height:1.4; }
+  .check-item.checked .check-text { color:var(--text); }
+  .modal-actions { display:flex; gap:8px; }
+  .modal-btn { flex:1; height:36px; border-radius:var(--radius); font-family:'IBM Plex Sans KR',sans-serif; font-size:13px; font-weight:500; cursor:pointer; border:1px solid var(--border2); background:transparent; color:var(--text-muted); transition:all 0.12s; }
+  .modal-btn:hover { background:var(--surface2); color:var(--text); }
+  .modal-btn.primary { background:var(--accent); color:#0d0d0d; border-color:var(--accent); }
+  .modal-btn.primary:hover { opacity:0.88; }
+  .modal-btn.primary:disabled { opacity:0.35; cursor:not-allowed; }
+
+  /* FOOTER */
+  .footer-notice { margin-top:2rem; padding:12px 16px; border:1px solid var(--border); border-radius:var(--radius); font-size:12px; color:var(--text-dim); display:flex; align-items:center; gap:8px; background:var(--surface); }
+  .footer-notice svg { width:14px; height:14px; flex-shrink:0; }
+
+  /* PAGES */
+  .page { display:none; }
+  .page.active { display:block; }
+
+  @media (max-width:700px) {
+    .layout { grid-template-columns:1fr; }
+    .sidebar { position:static; height:auto; border-right:none; border-bottom:1px solid var(--border); padding:1rem; }
+    .sb-section { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:0; }
+    .sb-label, .sb-divider { display:none; }
+    .sb-item { margin-bottom:0; }
+    .content { padding:1.5rem 1rem; }
+    .version-grid { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); }
+    .docs-grid, .support-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen">
+  <div class="lock-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+  </div>
+  <div class="lock-title">Autodesk 설치 파일 포털</div>
+  <div class="lock-sub">접근 비밀번호를 입력하세요</div>
+  <div class="lock-box">
+    <div class="lock-label">비밀번호</div>
+    <input class="lock-input" type="password" id="pwInput" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkPw()" autocomplete="current-password" />
+    <div class="lock-err" id="lockErr">비밀번호가 올바르지 않습니다. 다시 시도해 주세요.</div>
+    <button class="lock-btn" onclick="checkPw()">접속하기</button>
+  </div>
+</div>
+
+<!-- MAIN PORTAL -->
+<div id="mainPortal">
+
+  <!-- 공지 배너 (내용 수정 또는 삭제 가능) -->
+  <div class="notice-banner info" id="noticeBanner">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>현재 2027 버전 파일 업로드 준비 중입니다. 일부 제품은 순차적으로 제공됩니다.</span>
+    <button class="notice-close" onclick="document.getElementById('noticeBanner').style.display='none'">×</button>
+  </div>
+
+  <div class="topbar">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+    </div>
+    <span class="topbar-title">Autodesk 설치 파일 다운로드</span>
+    <div class="topbar-sep"></div>
+    <span class="topbar-tag">v2017 – v2027</span>
+  </div>
+
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="sb-section">
+        <div class="sb-label">제품 목록</div>
+        <div id="sidebarProducts"></div>
+      </div>
+      <div class="sb-divider"></div>
+      <div class="sb-section">
+        <div class="sb-label">지원</div>
+        <div class="sb-item special" id="nav-docs" onclick="showPage('docs')">
+          <span class="dot"></span>기술문서 &amp; 가이드
+        </div>
+        <div class="sb-item special" id="nav-support" onclick="showPage('support')">
+          <span class="dot"></span>기술지원 안내
+        </div>
+      </div>
+    </nav>
+
+    <main class="content">
+
+      <!-- 제품 다운로드 페이지 -->
+      <div class="page active" id="page-product">
+        <div class="content-header">
+          <div class="content-title" id="contentTitle">AutoCAD</div>
+          <div class="content-desc" id="contentDesc">설치할 버전을 선택하고 다운로드하세요</div>
+          <div class="content-meta" id="contentMeta"></div>
+        </div>
+        <div id="vaultGuide" style="display:none; margin-bottom:1.5rem;">
+          <div class="vault-alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Vault Professional — 설치 순서를 반드시 지켜주세요
+          </div>
+          <div class="vault-steps">
+            <div class="vault-step"><div class="vault-num">1</div><div><div class="vault-step-title">기존 버전 완전 제거</div><div class="vault-step-desc">제어판에서 Vault Server 및 Client 모두 제거 후 PC 재시작</div></div></div>
+            <div class="vault-step"><div class="vault-num">2</div><div><div class="vault-step-title">Vault Server 먼저 설치</div><div class="vault-step-desc">서버 역할 PC에 Vault Server 설치 (SQL Server 없으면 함께 설치됨)</div></div></div>
+            <div class="vault-step"><div class="vault-num">3</div><div><div class="vault-step-title">Vault Client 설치</div><div class="vault-step-desc">각 사용자 PC에 Vault Client 설치 — Server 설치 완료 후 진행</div></div></div>
+            <div class="vault-step"><div class="vault-num">4</div><div><div class="vault-step-title">서버 연결 및 라이선스 활성화</div><div class="vault-step-desc">Client 실행 후 서버 주소 입력, Autodesk Account에서 라이선스 활성화</div></div></div>
+          </div>
+        </div>
+        <div class="version-grid" id="versionGrid"></div>
+        <div class="footer-notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          설치 오류 발생 시 사이드바의 기술지원 안내를 참고하세요. 파일 다운로드는 허가된 라이선스에 한해 제공됩니다.
+        </div>
+      </div>
+
+      <!-- 기술문서 & 가이드 페이지 -->
+      <div class="page" id="page-docs">
+        <div class="content-header">
+          <div class="content-title">기술문서 &amp; 가이드</div>
+          <div class="content-desc">Autodesk 계정 생성부터 제품 할당까지 단계별 가이드를 제공합니다</div>
+        </div>
+
+        <div class="section-label">계정 관리</div>
+        <div class="docs-grid">
+          <div class="doc-card" onclick="window.open('https://www.autodesk.com/support/account/get-started','_blank')">
+            <div class="doc-top"><div class="doc-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="doc-title">Autodesk 계정 생성 가이드</div></div>
+            <div class="doc-desc">신규 계정 생성, 이메일 인증, 2단계 인증 설정 방법을 안내합니다.</div>
+            <span class="doc-tag">계정</span>
+          </div>
+          <div class="doc-card" onclick="window.open('https://www.autodesk.com/support/account/manage-users','_blank')">
+            <div class="doc-top"><div class="doc-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="doc-title">사용자 추가 및 관리</div></div>
+            <div class="doc-desc">관리자 콘솔에서 사용자를 초대하고 역할(관리자/사용자)을 지정하는 방법입니다.</div>
+            <span class="doc-tag">사용자 관리</span>
+          </div>
+          <div class="doc-card" onclick="window.open('https://www.autodesk.com/support/account/product-and-services','_blank')">
+            <div class="doc-top"><div class="doc-icon accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div class="doc-title">제품 할당 방법</div></div>
+            <div class="doc-desc">구독 중인 제품을 특정 사용자에게 할당하거나 회수하는 방법을 안내합니다.</div>
+            <span class="doc-tag">제품 할당</span>
+          </div>
+          <div class="doc-card" onclick="window.open('https://www.autodesk.com/support/account/profile-settings','_blank')">
+            <div class="doc-top"><div class="doc-icon orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div><div class="doc-title">프로필 및 사용자 설정</div></div>
+            <div class="doc-desc">언어, 알림, 보안 설정 등 Autodesk Account 개인 설정 변경 방법입니다.</div>
+            <span class="doc-tag">설정</span>
+          </div>
+        </div>
+
+        <div class="section-label" style="margin-top:1.25rem;">설치 가이드</div>
+        <div class="docs-grid">
+          <div class="doc-card" onclick="window.open('https://www.autodesk.com/support/download-install/individuals/install','_blank')">
+            <div class="doc-top"><div class="doc-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div class="doc-title">제품 설치 기본 가이드</div></div>
+            <div class="doc-desc">설치 전 준비사항 및 단계별 설치 방법을 안내합니다.</div>
+            <span class="doc-tag">설치</span>
+          </div>
+          <div class="doc-card" onclick="window.open('https://www.autodesk.com/support/download-install/admins/network-deployment','_blank')">
+            <div class="doc-top"><div class="doc-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg></div><div class="doc-title">네트워크 배포 (다중 설치)</div></div>
+            <div class="doc-desc">여러 PC에 일괄 설치하는 네트워크 배포 구성 방법을 안내합니다.</div>
+            <span class="doc-tag">배포</span>
+          </div>
+          <div class="doc-card" onclick="window.open('https://www.autodesk.com/support/account/subscriptions-and-contracts/activate-license','_blank')">
+            <div class="doc-top"><div class="doc-icon accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div><div class="doc-title">라이선스 활성화 방법</div></div>
+            <div class="doc-desc">설치 후 Autodesk Account를 통한 라이선스 활성화 및 확인 방법입니다.</div>
+            <span class="doc-tag">라이선스</span>
+          </div>
+        </div>
+
+        <div class="footer-notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          위 링크는 Autodesk 공식 지원 페이지로 연결됩니다. 내부 제작 가이드가 있다면 해당 링크로 교체해 주세요.
+        </div>
+      </div>
+
+      <!-- 기술지원 안내 페이지 -->
+      <div class="page" id="page-support">
+        <div class="content-header">
+          <div class="content-title">기술지원 안내</div>
+          <div class="content-desc">설치 오류, 라이선스 문제, 원격 지원 요청 등 담당자에게 연락하세요</div>
+        </div>
+
+        <div class="support-grid">
+          <div class="support-card">
+            <div class="support-head">
+              <div class="support-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.56 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.29 6.29l.91-.91a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+              <div><div class="support-name">유선 기술지원</div><div class="support-sub">전화로 직접 문의</div></div>
+            </div>
+            <div class="support-detail">
+              <strong>담당자:</strong> 기술지원팀<br>
+              <strong>전화번호:</strong> 000-0000-0000<br>
+              <strong>운영시간:</strong> 평일 09:00 – 18:00<br>
+              <strong>점심시간:</strong> 12:00 – 13:00 제외
+            </div>
+            <a class="btn-action green" href="tel:000-0000-0000">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.56 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.29 6.29l.91-.91a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              전화하기
+            </a>
+          </div>
+
+          <div class="support-card">
+            <div class="support-head">
+              <div class="support-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><polyline points="8 21 12 17 16 21"/></svg></div>
+              <div><div class="support-name">원격 지원</div><div class="support-sub">화면 공유로 직접 해결</div></div>
+            </div>
+            <div class="support-detail">
+              <strong>도구:</strong> AnyDesk 사용<br>
+              <strong>방법:</strong> AnyDesk 다운로드 후 실행 → 담당자에게 연결 ID 전달<br>
+              <strong>소요시간:</strong> 연결 후 평균 15–30분
+            </div>
+            <a class="btn-action blue" href="https://anydesk.com/ko/downloads" target="_blank">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              AnyDesk 다운로드
+            </a>
+          </div>
+
+          <div class="support-card">
+            <div class="support-head">
+              <div class="support-icon accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+              <div><div class="support-name">이메일 문의</div><div class="support-sub">비긴급 문의 및 오류 보고</div></div>
+            </div>
+            <div class="support-detail">
+              <strong>이메일:</strong> support&#64;회사도메인.com<br>
+              <strong>응답시간:</strong> 영업일 기준 1일 이내<br>
+              <strong>팁:</strong> 오류 스크린샷 또는 로그 파일 첨부 시 빠른 처리 가능
+            </div>
+            <a class="btn-action outline" href="mailto:support&#64;회사도메인.com">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              메일 보내기
+            </a>
+          </div>
+        </div>
+
+        <div class="section-label" style="margin-top:0.5rem;">자주 발생하는 오류</div>
+        <div class="faq-item"><div class="faq-q">설치 중 오류 코드 1603 / 1722</div><div class="faq-a">이전 버전이 완전히 제거되지 않은 경우 발생합니다. 제어판에서 기존 제품 삭제 후 PC 재시작 → 재설치하세요.</div></div>
+        <div class="faq-item"><div class="faq-q">라이선스 활성화 안 됨 / 체험판으로 실행됨</div><div class="faq-a">Autodesk Account에 로그인 후 해당 제품이 본인 계정에 할당되어 있는지 확인하세요. 미할당 시 담당자에게 연락해 주세요.</div></div>
+        <div class="faq-item"><div class="faq-q">다운로드 파일 실행 시 아무 반응 없음</div><div class="faq-a">백신 프로그램이 차단하는 경우입니다. 백신을 일시 중지 후 재실행하거나, 파일 우클릭 → 관리자 권한으로 실행하세요.</div></div>
+        <div class="faq-item"><div class="faq-q">설치 후 제품이 실행되지 않음 / 충돌 오류</div><div class="faq-a">그래픽 드라이버가 최신인지 확인하세요. 시스템 요구사항 미충족 시에도 발생합니다. 각 제품 카드의 시스템 요구사항을 확인해 주세요.</div></div>
+
+        <div class="footer-notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          전화번호 및 이메일 주소는 실제 담당자 정보로 교체해 주세요.
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- 다운로드 전 체크리스트 모달 -->
+<div class="modal-overlay hidden" id="checkModal">
+  <div class="modal">
+    <div class="modal-title">다운로드 전 확인사항</div>
+    <div class="modal-sub" id="checkModalSub">설치 전 아래 항목을 확인해 주세요</div>
+    <div class="modal-progress" id="checkProgress">0 / 4 완료</div>
+    <div class="checklist">
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div class="check-text">기존에 설치된 동일 제품을 제거했습니다 (버전 업그레이드 시)</div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div class="check-text">Autodesk Account에 제품 라이선스가 할당되어 있습니다</div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div class="check-text" id="sysreqCheckText">PC 사양이 시스템 요구사항을 충족합니다</div>
+      </div>
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div class="check-text">디스크 여유 공간이 충분합니다 (최소 10GB 이상 권장)</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closeModal()">취소</button>
+      <button class="modal-btn primary" id="modalDlBtn" onclick="proceedDownload()" disabled>다운로드</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PASSWORD = 'ednc';
+const NAS_BASE = 'http://iptimecad.ipdisk.co.kr:8000/publist/VOL1/공유폴더/Autodesk/';
+const YEARS = ['2027','2026','2025','2024','2023','2022','2021','2020','2019','2018','2017'];
+
+const SYSREQ = {
+  'AutoCAD':            { os:'Windows 10/11 (64bit)', ram:'8GB (16GB 권장)', gpu:'1GB VRAM 이상' },
+  'AutoCAD LT':         { os:'Windows 10/11 (64bit)', ram:'8GB (16GB 권장)', gpu:'1GB VRAM 이상' },
+  'Inventor':           { os:'Windows 10/11 (64bit)', ram:'16GB (32GB 권장)', gpu:'4GB VRAM 이상' },
+  'Vault Professional': { os:'Windows Server / Windows 10·11', ram:'8GB (16GB 권장)', gpu:'DirectX 11 지원' },
+  'AutoCAD Mechanical': { os:'Windows 10/11 (64bit)', ram:'8GB (16GB 권장)', gpu:'1GB VRAM 이상' },
+};
+
+const PRODUCTS = [
+  { name:'AutoCAD',            desc:'CAD 설계 표준 솔루션',       folder:'AutoCAD',            filePrefix:'AutoCAD' },
+  { name:'AutoCAD LT',         desc:'2D 설계 전용 경량 버전',      folder:'AutoCAD_LT',         filePrefix:'AutoCAD_LT' },
+  { name:'Inventor',           desc:'3D 기계 설계 및 시뮬레이션',  folder:'Inventor',           filePrefix:'Inventor' },
+  { name:'Vault Professional', desc:'데이터 관리 및 협업 플랫폼',  folder:'Vault_Professional', filePrefix:'Vault_Professional' },
+  { name:'AutoCAD Mechanical', desc:'기계 설계 특화 AutoCAD',      folder:'AutoCAD_Mechanical', filePrefix:'AutoCAD_Mechanical' },
+];
+
+let currentIdx = 0;
+let pendingFile = '';
+
+function getBadge(y) {
+  if (y==='2027') return {cls:'badge-latest',label:'최신'};
+  if (['2026','2025','2024'].includes(y)) return {cls:'badge-stable',label:'안정'};
+  return {cls:'badge-legacy',label:'구버전'};
+}
+
+function checkPw() {
+  const val = document.getElementById('pwInput').value;
+  if (val === PASSWORD) {
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('mainPortal').style.display = 'block';
+    renderSidebar(); renderContent(0);
+  } else {
+    document.getElementById('lockErr').style.display = 'block';
+    document.getElementById('pwInput').value = '';
+    document.getElementById('pwInput').focus();
+  }
+}
+
+function renderSidebar() {
+  const c = document.getElementById('sidebarProducts');
+  c.innerHTML = '';
+  PRODUCTS.forEach((p,i) => {
+    const el = document.createElement('div');
+    el.className = 'sb-item' + (i===0?' active':'');
+    el.innerHTML = `<span class="dot"></span>${p.name}`;
+    el.onclick = () => { clearNav(); el.classList.add('active'); showPage('product'); renderContent(i); };
+    c.appendChild(el);
+  });
+}
+
+function clearNav() {
+  document.querySelectorAll('.sb-item').forEach(x => x.classList.remove('active'));
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if (name==='docs')    { clearNav(); document.getElementById('nav-docs').classList.add('active'); }
+  if (name==='support') { clearNav(); document.getElementById('nav-support').classList.add('active'); }
+}
+
+function renderContent(idx) {
+  currentIdx = idx;
+  const p = PRODUCTS[idx];
+  const req = SYSREQ[p.name];
+  document.getElementById('contentTitle').textContent = p.name;
+  document.getElementById('contentDesc').textContent = p.desc;
+  document.getElementById('contentMeta').innerHTML =
+    `<span class="meta-chip">총 ${YEARS.length}개 버전</span>
+     <span class="meta-chip">2017 – 2027</span>
+     <span class="meta-chip">OS: ${req.os}</span>
+     <span class="meta-chip">RAM: ${req.ram}</span>
+     <span class="meta-chip">GPU: ${req.gpu}</span>`;
+  document.getElementById('vaultGuide').style.display = p.name==='Vault Professional' ? 'block' : 'none';
+
+  const grid = document.getElementById('versionGrid');
+  grid.innerHTML = '';
+  YEARS.forEach(year => {
+    const b = getBadge(year);
+    const fn = `${p.filePrefix}_${year}_Setup.exe`;
+    const fullPath = `${p.folder}/${fn}`;
+    const isLatest = year==='2027';
+    const card = document.createElement('div');
+    card.className = 'ver-card'+(isLatest?' latest':'');
+    card.innerHTML = `
+      <div class="ver-year">${year}</div>
+      <span class="ver-badge ${b.cls}">${b.label}</span>
+      <div class="ver-filename">${fn}</div>
+      <button class="sysreq-toggle" onclick="toggleSysreq(this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:10px;height:10px;flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        시스템 요구사항
+      </button>
+      <div class="sysreq-body">OS: ${req.os}<br>RAM: ${req.ram}<br>GPU: ${req.gpu}</div>
+      <button class="btn-dl" onclick="openCheckModal('${fullPath}','${p.name} ${year}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        다운로드
+      </button>`;
+    grid.appendChild(card);
+  });
+}
+
+function toggleSysreq(btn) {
+  btn.nextElementSibling.classList.toggle('open');
+}
+
+function openCheckModal(filename, label) {
+  pendingFile = filename;
+  document.getElementById('checkModalSub').textContent = `${label} 설치 전 아래 항목을 확인해 주세요`;
+  const req = SYSREQ[PRODUCTS[currentIdx].name];
+  document.getElementById('sysreqCheckText').textContent = `PC 사양이 시스템 요구사항을 충족합니다 (RAM ${req.ram} / ${req.gpu})`;
+  document.querySelectorAll('.check-item').forEach(el => el.classList.remove('checked'));
+  updateProgress();
+  document.getElementById('checkModal').classList.remove('hidden');
+}
+
+function closeModal() { document.getElementById('checkModal').classList.add('hidden'); }
+
+function toggleCheck(el) { el.classList.toggle('checked'); updateProgress(); }
+
+function updateProgress() {
+  const total = document.querySelectorAll('.check-item').length;
+  const done = document.querySelectorAll('.check-item.checked').length;
+  document.getElementById('checkProgress').textContent = `${done} / ${total} 완료`;
+  document.getElementById('m
